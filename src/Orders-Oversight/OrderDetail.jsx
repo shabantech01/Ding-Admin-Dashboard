@@ -9,6 +9,7 @@ import {
   CreditCard,
   MessageSquare,
   AlertCircle,
+  Phone,
 } from "lucide-react";
 import { useGetAdminOrderByIdQuery } from "../features/orders/ordersApi";
 
@@ -134,10 +135,13 @@ const OrderDetailModal = ({ orderId, onClose }) => {
     refetch,
   } = useGetAdminOrderByIdQuery(orderId, {
     skip: !orderId,
+    // Always refetch so a re-assigned order never shows the previous rider.
+    refetchOnMountOrArgChange: true,
   });
 
   // API envelope: { success, data: { ...order }, message }
   const order = response?.data;
+  const rider = order?.deliveryOrder?.rider;
 
   useEffect(() => {
     const timer = setTimeout(() => setIsVisible(true), 10);
@@ -301,11 +305,52 @@ const OrderDetailModal = ({ orderId, onClose }) => {
 
                   <div className="flex items-start gap-3">
                     <Truck className="w-4 h-4 text-[#8C8C8C] mt-0.5 shrink-0" />
-                    <div>
+                    <div className="flex-1 min-w-0">
                       <p className="text-[10px] font-semibold text-[#8C8C8C] uppercase tracking-wide">
                         Assigned Rider
                       </p>
-                      {order.assignedRiderId ? (
+                      {rider ? (
+                        <>
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="text-sm font-bold text-[#000000] truncate">
+                                {rider.name}
+                              </p>
+                              {rider.phone ? (
+                                <p className="text-xs text-[#8C8C8C]">
+                                  {rider.phone}
+                                </p>
+                              ) : (
+                                <p className="text-xs italic text-[#BFBFBF]">
+                                  No phone on file
+                                </p>
+                              )}
+                            </div>
+                            {rider.phone && (
+                              <a
+                                href={`tel:${rider.phone.replace(/\s+/g, "")}`}
+                                title={`Call ${rider.name}`}
+                                className="inline-flex items-center gap-1 shrink-0 px-2.5 py-1.5 rounded-md bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold transition-colors"
+                              >
+                                <Phone className="w-3 h-3" />
+                                Call
+                              </a>
+                            )}
+                          </div>
+                          {order.deliveryOrder?.acceptedAt && (
+                            <p className="text-xs text-[#8C8C8C] mt-1">
+                              <span className="font-semibold">Accepted: </span>
+                              {fmtDate(order.deliveryOrder.acceptedAt)}
+                            </p>
+                          )}
+                          {order.deliveryOrder?.pickedUpAt && (
+                            <p className="text-xs text-[#8C8C8C]">
+                              <span className="font-semibold">Picked up: </span>
+                              {fmtDate(order.deliveryOrder.pickedUpAt)}
+                            </p>
+                          )}
+                        </>
+                      ) : order.assignedRiderId ? (
                         <p className="text-sm font-bold text-[#000000] font-mono">
                           {fmtShortId(order.assignedRiderId)}
                         </p>
