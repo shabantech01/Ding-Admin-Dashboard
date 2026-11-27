@@ -143,6 +143,19 @@ const OrderDetailModal = ({ orderId, onClose }) => {
   const order = response?.data;
   const rider = order?.deliveryOrder?.rider;
 
+  // Price breakdown: totalAmount = food subtotal + delivery fee.
+  // Prefer the API's deliveryFee; otherwise derive it from total − items
+  // (same approach as the merchant dashboard).
+  const orderTotal = Number(order?.totalAmount) || 0;
+  const foodSubtotal = (order?.items ?? []).reduce(
+    (sum, item) => sum + (Number(item.totalPrice) || 0),
+    0
+  );
+  const deliveryFee =
+    order?.deliveryFee != null && !isNaN(Number(order.deliveryFee))
+      ? Number(order.deliveryFee)
+      : Math.max(0, Math.round((orderTotal - foodSubtotal) * 100) / 100);
+
   useEffect(() => {
     const timer = setTimeout(() => setIsVisible(true), 10);
     return () => clearTimeout(timer);
@@ -423,13 +436,32 @@ const OrderDetailModal = ({ orderId, onClose }) => {
                     </div>
                   ))}
 
-                  <div className="flex items-center justify-between px-3.5 py-3 border-t border-[#EDEDED] bg-[#FAFAFA]">
-                    <span className="text-sm font-bold text-[#000000]">
-                      Total
-                    </span>
-                    <span className="text-base font-bold text-[#000000]">
-                      R {Number(order.totalAmount).toFixed(2)}
-                    </span>
+                  <div className="flex flex-col gap-2 px-3.5 py-3 border-t border-[#EDEDED] bg-[#FAFAFA]">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-[#5C5C5C]">
+                        Food Subtotal
+                      </span>
+                      <span className="text-sm font-semibold text-[#000000]">
+                        R {foodSubtotal.toFixed(2)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="flex items-center gap-1.5 text-xs font-semibold text-[#5C5C5C]">
+                        <Truck className="w-3.5 h-3.5 text-[#8C8C8C]" />
+                        Delivery Fee
+                      </span>
+                      <span className="text-sm font-semibold text-[#000000]">
+                        {deliveryFee > 0 ? `R ${deliveryFee.toFixed(2)}` : "Free"}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between pt-2 border-t border-dashed border-[#D9D9D9]">
+                      <span className="text-sm font-bold text-[#000000]">
+                        Total
+                      </span>
+                      <span className="text-base font-bold text-[#6B46C1]">
+                        R {orderTotal.toFixed(2)}
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
