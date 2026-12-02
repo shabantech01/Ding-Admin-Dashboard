@@ -14,6 +14,7 @@ import {
 import Topbar from "../Dashboard/Topbar";
 import OrdersRevenueChart from "./OrdersRevenueChart";
 import { useGetDashboardStatsQuery } from "../features/dashboard/dashboardApi";
+import { isTestRestaurant } from "../constants/testData";
 
 const PERIOD_OPTIONS = [
   { label: "Today", value: "TODAY" },
@@ -62,6 +63,13 @@ const formatLastUpdate = (iso) => {
 const DemoBadge = () => (
   <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-100 text-amber-600 uppercase tracking-wide leading-none">
     Demo
+  </span>
+);
+
+// Live restaurant (anything not in TEST_RESTAURANT_NAMES)
+const LiveBadge = () => (
+  <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-green-100 text-green-700 uppercase tracking-wide leading-none">
+    Live
   </span>
 );
 
@@ -388,9 +396,9 @@ const Dashboard = ({ onMenuClick }) => {
                           <p className="text-sm font-semibold text-[#000000] truncate">
                             {r.name}
                           </p>
-                          {/* rating pending backend: topRestaurants[].rating */}
-                          <div className="flex items-center gap-1 text-xs text-[#D97706]">
-                            ★ <DemoBadge />
+                          {/* Demo = test restaurant, Live = real restaurant */}
+                          <div className="flex items-center gap-1 text-xs">
+                            {isTestRestaurant(r.name) ? <DemoBadge /> : <LiveBadge />}
                           </div>
                         </div>
                       </div>

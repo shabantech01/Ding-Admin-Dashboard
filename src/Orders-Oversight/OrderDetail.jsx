@@ -10,8 +10,11 @@ import {
   MessageSquare,
   AlertCircle,
   Phone,
+  Trash2,
+  Loader2,
 } from "lucide-react";
-import { useGetAdminOrderByIdQuery } from "../features/orders/ordersApi";
+import { useGetAdminOrderByIdQuery, useDeleteAdminOrderMutation } from "../features/orders/ordersApi";
+import { DEV_TOOLS_ENABLED } from "../constants/env";
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
@@ -125,8 +128,11 @@ const TimelineItem = ({ status, label, time, isLast }) => {
 
 // ── Main Modal ─────────────────────────────────────────────────────────────────
 
-const OrderDetailModal = ({ orderId, onClose }) => {
+const OrderDetailModal = ({ orderId, onClose, onDeleted }) => {
   const [isVisible, setIsVisible] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const [deleteOrder, { isLoading: isDeleting }] = useDeleteAdminOrderMutation();
 
   const {
     data: response,
@@ -164,6 +170,19 @@ const OrderDetailModal = ({ orderId, onClose }) => {
   const handleClose = () => {
     setIsVisible(false);
     setTimeout(onClose, 300);
+  };
+
+  const handleDelete = async () => {
+    setDeleteError("");
+    try {
+      await deleteOrder(orderId).unwrap();
+      onDeleted?.(orderId);
+      handleClose();
+    } catch (err) {
+      setDeleteError(err?.data?.message ?? "Failed to delete order");
+      // 404 → already gone on the server; drop it from the list too.
+      if (err?.status === 404) onDeleted?.(orderId);
+    }
   };
 
   // Build chronological timeline from statusLogs (API returns newest-first)
@@ -538,10 +557,45 @@ const OrderDetailModal = ({ orderId, onClose }) => {
             </>
           )}
 
+          {/* Delete — dev/preview only, never in production builds */}
+          {DEV_TOOLS_ENABLED && !isLoading && order && (
+            <div className="flex flex-col gap-2 p-3 border border-dashed border-[#FCA5A5] rounded-xl bg-[#FEF2F2] mt-auto">
+              <p className="text-[10px] font-bold text-[#B91C1C] uppercase tracking-wide">Dev only</p>
+              {deleteError && <p className="text-xs font-semibold text-[#DC2626]">{deleteError}</p>}
+              {confirmDelete ? (
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setConfirmDelete(false)}
+                    disabled={isDeleting}
+                    className="flex-1 h-10 rounded-lg border border-[#D9D9D9] bg-white text-sm font-semibold text-[#000000] disabled:opacity-50 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleDelete}
+                    disabled={isDeleting}
+                    className="flex-1 h-10 flex items-center justify-center gap-1.5 rounded-lg bg-[#DC2626] text-sm font-semibold text-white hover:bg-[#B91C1C] disabled:opacity-60 cursor-pointer"
+                  >
+                    {isDeleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                    {isDeleting ? "Deleting…" : "Confirm delete"}
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={() => setConfirmDelete(true)}
+                  className="h-10 flex items-center justify-center gap-1.5 rounded-lg border border-[#DC2626] text-sm font-semibold text-[#DC2626] hover:bg-[#FEE2E2] cursor-pointer"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  Delete order
+                </button>
+              )}
+            </div>
+          )}
+
           {/* Close button — always visible */}
           <button
             onClick={handleClose}
-            className="w-full h-12 rounded-lg border border-[#D9D9D9] text-sm font-bold text-[#000000] hover:bg-[#F9F9F9] transition-colors cursor-pointer mt-auto"
+            className={`w-full h-12 rounded-lg border border-[#D9D9D9] text-sm font-bold text-[#000000] hover:bg-[#F9F9F9] transition-colors cursor-pointer ${DEV_TOOLS_ENABLED && order ? "" : "mt-auto"}`}
           >
             Close Detail
           </button>

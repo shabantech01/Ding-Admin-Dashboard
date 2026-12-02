@@ -17,7 +17,12 @@ export const ordersApi = createApi({
     getAdminOrderById: builder.query({
       query: (id) => `/orders/${id}`,
     }),
+
+    // Dev/preview only — UI is not rendered in production builds.
+    deleteAdminOrder: builder.mutation({
+      query: (id) => ({ url: `/admin/users/orders/${id}`, method: "DELETE" }),
+    }),
   }),
 })
 
-export const { useLazyGetAdminOrdersQuery, useGetAdminOrderByIdQuery } = ordersApi
+export const { useLazyGetAdminOrdersQuery, useGetAdminOrderByIdQuery, useDeleteAdminOrderMutation } = ordersApi

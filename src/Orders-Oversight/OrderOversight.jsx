@@ -549,6 +549,7 @@ const OrderManagement = ({ onMenuClick }) => {
         <OrderDetailModal
           orderId={selectedOrderId}
           onClose={() => setSelectedOrderId(null)}
+          onDeleted={(id) => setAllOrders(prev => prev.filter(o => o.id !== id))}
         />
       )}
     </div>

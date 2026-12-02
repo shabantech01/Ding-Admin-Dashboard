@@ -18,7 +18,10 @@ const gitHash = (() => {
 export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
-    __APP_BUILD__: JSON.stringify(gitHash),  },
+    __APP_BUILD__: JSON.stringify(gitHash),
+    // 'production' | 'preview' on Vercel, 'development' locally
+    __DEPLOY_ENV__: JSON.stringify(process.env.VERCEL_ENV ?? 'development'),
+  },
   plugins: [
     react(),
     tailwindcss(),
